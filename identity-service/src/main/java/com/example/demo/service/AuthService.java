@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import java.util.Optional;
 
 @Service
@@ -36,5 +37,22 @@ public class AuthService {
             }
         }
         throw new BadCredentialsException("Bad credentials");
+    }
+
+    @Transactional
+    public JwtResponse refreshToken(String requestToken) {
+        RefreshToken refreshToken = refreshTokenService.findByToken(requestToken)
+                .orElseThrow(() -> new RuntimeException("Refresh token is not in database!"));
+
+        refreshToken = refreshTokenService.verifyExpiration(refreshToken);
+        User user = refreshToken.getUser();
+        
+        // Rotation: delete old token
+        refreshTokenService.deleteByToken(refreshToken);
+
+        String accessToken = jwtUtil.generateAccessToken(user);
+        RefreshToken newRefreshToken = refreshTokenService.createRefreshToken(user.getId());
+
+        return new JwtResponse(accessToken, newRefreshToken.getToken());
     }
 }

@@ -62,4 +62,15 @@ public class AuthController {
             return ResponseEntity.status(org.springframework.http.HttpStatus.UNAUTHORIZED).body(e.getMessage());
         }
     }
+
+    @PostMapping("/refresh")
+    public ResponseEntity<?> refreshtoken(@RequestBody com.example.demo.dto.TokenRefreshRequest request) {
+        String requestRefreshToken = request.getRefreshToken();
+        try {
+            JwtResponse response = authService.refreshToken(requestRefreshToken);
+            return ResponseEntity.ok(response);
+        } catch (Exception e) {
+            return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).body(e.getMessage());
+        }
+    }
 }
