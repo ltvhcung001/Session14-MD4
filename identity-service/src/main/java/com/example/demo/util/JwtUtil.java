@@ -22,10 +22,19 @@ public class JwtUtil {
 
     public String generateAccessToken(User user) {
         SecretKey key = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        java.util.List<String> permissions = new java.util.ArrayList<>();
+        if ("ADMIN".equals(user.getRole())) {
+            permissions.add("PRODUCT_READ");
+            permissions.add("PRODUCT_CREATE");
+            permissions.add("PRODUCT_DELETE");
+        } else {
+            permissions.add("PRODUCT_READ");
+        }
+
         return Jwts.builder()
                 .setId(java.util.UUID.randomUUID().toString())
                 .setSubject(user.getUsername())
-                .claim("role", user.getRole())
+                .claim("permissions", permissions)
                 .setIssuedAt(new Date(System.currentTimeMillis()))
                 .setExpiration(new Date(System.currentTimeMillis() + accessTokenExpiration))
                 .signWith(key, SignatureAlgorithm.HS256)

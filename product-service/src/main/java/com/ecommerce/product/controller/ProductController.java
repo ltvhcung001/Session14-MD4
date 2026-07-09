@@ -13,12 +13,20 @@ public class ProductController {
     private List<String> products = new ArrayList<>(Arrays.asList("Product 1", "Product 2", "Product 3"));
 
     @GetMapping
+    @PreAuthorize("hasAuthority('PRODUCT_READ')")
     public List<String> getProducts() {
         return products;
     }
 
+    @PostMapping
+    @PreAuthorize("hasAuthority('PRODUCT_CREATE')")
+    public String createProduct(@RequestBody String product) {
+        products.add(product);
+        return "Product created successfully";
+    }
+
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAuthority('PRODUCT_DELETE')")
     public String deleteProduct(@PathVariable int id) {
         if (id > 0 && id <= products.size()) {
             products.remove(id - 1);
