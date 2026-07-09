@@ -73,4 +73,18 @@ public class AuthController {
             return ResponseEntity.status(org.springframework.http.HttpStatus.FORBIDDEN).body(e.getMessage());
         }
     }
+
+    @PostMapping("/logout")
+    public ResponseEntity<?> logout(@RequestHeader("Authorization") String authHeader) {
+        if (authHeader != null && authHeader.startsWith("Bearer ")) {
+            String token = authHeader.substring(7);
+            try {
+                authService.logout(token);
+                return ResponseEntity.ok("Logged out successfully");
+            } catch (Exception e) {
+                return ResponseEntity.status(org.springframework.http.HttpStatus.BAD_REQUEST).body("Invalid token");
+            }
+        }
+        return ResponseEntity.status(org.springframework.http.HttpStatus.BAD_REQUEST).body("Missing token");
+    }
 }

@@ -10,7 +10,11 @@ import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.data.redis.core.RedisTemplate;
 import java.util.Optional;
+import java.util.concurrent.TimeUnit;
+import java.util.Date;
+import io.jsonwebtoken.Claims;
 
 @Service
 public class AuthService {
@@ -25,6 +29,9 @@ public class AuthService {
 
     @Autowired
     private RefreshTokenService refreshTokenService;
+
+    @Autowired
+    private RedisTemplate<String, String> redisTemplate;
 
     public JwtResponse login(String username, String password) {
         Optional<User> userOpt = userRepository.findByUsername(username);
@@ -54,5 +61,18 @@ public class AuthService {
         RefreshToken newRefreshToken = refreshTokenService.createRefreshToken(user.getId());
 
         return new JwtResponse(accessToken, newRefreshToken.getToken());
+    }
+
+    public void logout(String token) {
+        Claims claims = jwtUtil.extractAllClaims(token);
+        String jti = claims.getId();
+        Date expiration = claims.getExpiration();
+        
+        if (jti != null && expiration != null) {
+            long ttl = expiration.getTime() - System.currentTimeMillis();
+            if (ttl > 0) {
+                redisTemplate.opsForValue().set("blacklist:" + jti, "revoked", ttl, TimeUnit.MILLISECONDS);
+            }
+        }
     }
 }
